@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111315" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>PasteSafe — share logs without sharing secrets</title>
+    <meta
+      name="description"
+      content="A local-only log sanitizer and bug report builder. Your pasted text stays in your browser."
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="PasteSafe home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" role="img">
+            <path
+              d="M20 3 34 9v10c0 9-5.7 14.8-14 18C11.7 33.8 6 28 6 19V9l14-6Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            />
+            <path
+              d="m13 20 4.5 4.5L27.5 14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <span class="brand-word">Paste<span>Safe</span></span>
+      </a>
+      <div class="privacy-chip">
+        <span class="privacy-dot"></span> Private by design
+        <span class="chip-divider">·</span> nothing leaves this tab
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> DEBUGGING, WITHOUT THE LEAKS</p>
+          <h1 id="page-title">Logs out.<br /><span>Secrets stay in.</span></h1>
+          <p class="hero-text">
+            Sanitize a crash log, check what changed, and turn it into a bug report you can share.
+            All processing happens locally in your browser.
+          </p>
+        </div>
+        <div class="hero-note" aria-label="Privacy guarantees">
+          <div class="note-icon" aria-hidden="true">⌁</div>
+          <div>
+            <strong>Local-only processing</strong>
+            <p>No upload. No analytics. No saved drafts.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Log sanitizer">
+        <article class="panel input-panel">
+          <div class="panel-head">
+            <div>
+              <span class="step-number">01</span>
+              <h2>Your log</h2>
+            </div>
+            <div class="panel-actions">
+              <label class="file-button" for="log-file">Open file</label>
+              <input id="log-file" type="file" accept=".log,.txt,.out,text/plain" hidden />
+              <button class="text-button" id="load-sample" type="button">Try sample</button>
+            </div>
+          </div>
+          <label class="sr-only" for="raw-log">Paste or type log text</label>
+          <textarea
+            id="raw-log"
+            spellcheck="false"
+            placeholder="Paste a log, stack trace, or terminal output…"
+            aria-describedby="input-hint"
+          ></textarea>
+          <div class="input-foot">
+            <span id="input-hint"
+              >Text stays in this browser tab. Files over 1 MB are rejected.</span
+            ><span id="char-count">0 chars</span>
+          </div>
+          <div class="options" aria-label="Redaction options">
+            <label class="toggle-row"
+              ><input id="redact-paths" type="checkbox" checked /><span class="toggle-ui"></span
+              ><span>Hide local home paths</span
+              ><span class="option-hint">/Users/name → /Users/[USER]</span></label
+            >
+            <label class="toggle-row"
+              ><input id="redact-emails" type="checkbox" /><span class="toggle-ui"></span
+              ><span>Hide email addresses</span><span class="option-hint">optional</span></label
+            >
+          </div>
+          <div class="input-actions">
+            <button class="primary-button" id="sanitize" type="button">
+              <span aria-hidden="true">✦</span> Sanitize log
+            </button>
+            <button class="clear-button" id="clear" type="button">Clear</button>
+          </div>
+        </article>
+
+        <article class="panel output-panel" aria-labelledby="output-title">
+          <div class="panel-head">
+            <div>
+              <span class="step-number">02</span>
+              <h2 id="output-title">Safe to share</h2>
+            </div>
+            <button class="copy-button" id="copy-log" type="button" disabled>
+              <span aria-hidden="true">▣</span> Copy
+            </button>
+          </div>
+          <div class="scan-state" id="scan-state" role="status" aria-live="polite">
+            <span class="state-icon">◌</span
+            ><span>Paste a log to preview its sanitized version.</span>
+          </div>
+          <pre class="log-preview" id="safe-log" tabindex="0" aria-label="Sanitized log preview">
+Your sanitized log will appear here.</pre>
+          <div class="redaction-summary" id="redaction-summary" aria-live="polite"></div>
+          <p class="caution">
+            Pattern checks can miss secrets. Review the sanitized text before sharing.
+          </p>
+        </article>
+      </section>
+
+      <section class="report-panel" aria-labelledby="report-title">
+        <div class="report-intro">
+          <span class="step-number">03</span>
+          <h2 id="report-title">Make it useful</h2>
+          <p>Wrap the sanitized log in a report that helps someone reproduce the bug.</p>
+        </div>
+        <div class="report-grid">
+          <div class="report-fields">
+            <label for="bug-title"
+              >Short title<input
+                id="bug-title"
+                type="text"
+                maxlength="160"
+                placeholder="What went wrong?"
+            /></label>
+            <label for="environment"
+              >Environment<input
+                id="environment"
+                type="text"
+                maxlength="240"
+                placeholder="OS, runtime, version…"
+            /></label>
+            <label for="steps"
+              >Steps to reproduce<textarea
+                id="steps"
+                rows="3"
+                maxlength="2000"
+                placeholder="1. Start the app&#10;2. Run the command&#10;3. See the error"
+              ></textarea>
+            </label>
+            <div class="two-fields">
+              <label for="expected"
+                >Expected<input
+                  id="expected"
+                  type="text"
+                  maxlength="500"
+                  placeholder="What should happen?"
+              /></label>
+              <label for="actual"
+                >Actual<input
+                  id="actual"
+                  type="text"
+                  maxlength="500"
+                  placeholder="What happened instead?"
+              /></label>
+            </div>
+            <button class="secondary-button" id="build-report" type="button" disabled>
+              Build shareable report <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="report-preview-wrap">
+            <div class="preview-bar">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span
+              ><span>issue-draft.md</span
+              ><button id="copy-report" type="button" disabled>Copy draft</button>
+            </div>
+            <pre class="report-preview" id="report-preview" aria-live="polite">
+Your report draft will appear here after sanitizing a log.</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust-row" aria-label="How PasteSafe works">
+        <div>
+          <span class="trust-icon">01</span><strong>Runs in your browser</strong>
+          <p>No server requests, no account, no upload.</p>
+        </div>
+        <div>
+          <span class="trust-icon">02</span><strong>Review before sharing</strong>
+          <p>Redactions are visible and editable in the draft.</p>
+        </div>
+        <div>
+          <span class="trust-icon">03</span><strong>Open and inspectable</strong>
+          <p>Small static files. No third-party scripts or trackers.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>PasteSafe</span><span>Made for the moment before you hit “submit issue”.</span
+      ><a href="https://github.com/shhrey07/pastesafe">Source on GitHub ↗</a>
+    </footer>
+  </body>
+</html>

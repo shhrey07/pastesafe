@@ -1,0 +1,92 @@
+name: 'PasteSafe Log Sanitizer'
+description: 'Sanitize logs in CI/CD pipelines before uploading as artifacts or posting to issues'
+author: 'shhrey07'
+branding:
+  icon: 'shield'
+  color: 'gray-dark'
+
+inputs:
+  input-file:
+    description: 'Path to log file to sanitize'
+    required: true
+  output-file:
+    description: 'Path to write sanitized output (default: input-file.safe)'
+    required: false
+  redact-paths:
+    description: 'Redact local home paths (e.g., /Users/name → /Users/[USER])'
+    required: false
+    default: 'true'
+  redact-emails:
+    description: 'Redact email addresses'
+    required: false
+    default: 'false'
+  fail-on-secrets:
+    description: 'Fail the step if secrets are detected (for security gates)'
+    required: false
+    default: 'false'
+
+outputs:
+  secrets-found:
+    description: 'Number of secret patterns detected'
+    value: ${{ steps.sanitize.outputs.secrets-found }}
+  sanitized-file:
+    description: 'Path to sanitized output file'
+    value: ${{ steps.sanitize.outputs.sanitized-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Download PasteSafe redact.js
+      id: download
+      shell: bash
+      run: |
+        curl -sSL -o redact.js https://raw.githubusercontent.com/shhrey07/pastesafe/main/redact.js
+        echo "redact-js-path=$(pwd)/redact.js" >> $GITHUB_OUTPUT
+
+    - name: Sanitize log
+      id: sanitize
+      shell: bash
+      env:
+        INPUT_FILE: ${{ inputs.input-file }}
+        OUTPUT_FILE: ${{ inputs.output-file }}
+        REDACT_PATHS: ${{ inputs.redact-paths }}
+        REDACT_EMAILS: ${{ inputs.redact-emails }}
+        FAIL_ON_SECRETS: ${{ inputs.fail-on-secrets }}
+        REDACT_JS: ${{ steps.download.outputs.redact-js-path }}
+      run: |
+        set -euo pipefail
+
+        # Default output file
+        if [ -z "$OUTPUT_FILE" ]; then
+          OUTPUT_FILE="${INPUT_FILE}.safe"
+        fi
+
+        # Read input
+        RAW_LOG=$(cat "$INPUT_FILE")
+
+        # Create Node.js script to use PasteSafe's sanitizeLog
+        cat > sanitize.mjs << 'EOF'
+        import { sanitizeLog } from './redact.js';
+        import fs from 'fs';
+
+        const raw = fs.readFileSync(process.env.INPUT_FILE, 'utf-8');
+        const options = {
+          redactPaths: process.env.REDACT_PATHS === 'true',
+          redactEmails: process.env.REDACT_EMAILS === 'true',
+        };
+        const result = sanitizeLog(raw, options);
+
+        fs.writeFileSync(process.env.OUTPUT_FILE, result.sanitized);
+
+        // Count total redactions
+        const totalRedactions = Object.values(result.redactions).reduce((a, b) => a + b.length, 0);
+        console.log(`secrets-found=${totalRedactions}`);
+        console.log(`sanitized-file=${process.env.OUTPUT_FILE}`);
+
+        if (process.env.FAIL_ON_SECRETS === 'true' && totalRedactions > 0) {
+          console.error(`::error::PasteSafe detected ${totalRedactions} secret pattern(s) in log. Set fail-on-secrets: false to allow.`);
+          process.exit(1);
+        }
+        EOF
+
+        node sanitize.mjs

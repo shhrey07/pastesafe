@@ -1,0 +1,41 @@
+{
+  "name": "pastesafe",
+  "version": "0.1.0",
+  "description": "Local-first log sanitizer and bug report builder — share logs without sharing secrets",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/**/*.test.js",
+    "test:watch": "node --watch --test tests/**/*.test.js",
+    "lint": "eslint app.js redact.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "serve": "npx serve ."
+  },
+  "keywords": [
+    "log-sanitizer",
+    "secret-redaction",
+    "bug-report",
+    "privacy",
+    "security",
+    "devtools"
+  ],
+  "author": "shhrey07",
+  "license": "MIT",
+  "homepage": "https://github.com/shhrey07/pastesafe",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shhrey07/pastesafe.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shhrey07/pastesafe/issues"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "serve": "^14.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

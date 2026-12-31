@@ -1,0 +1,14 @@
+{
+  "replacementPatterns": [
+    {
+      "pattern": "/shhrey07\\/pastesafe/",
+      "replacement": "/shhrey07/pastesafe/"
+    }
+  ],
+  "ignorePatterns": ["^https://github.com/shhrey07/pastesafe/.*"],
+  "aliveStatusCodes": [200, 301, 302],
+  "retryOn429": true,
+  "retryCount": 3,
+  "fallbackRetryDelay": 1000,
+  "timeout": "10s"
+}
