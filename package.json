@@ -5,8 +5,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node --test tests/**/*.test.js",
-    "test:watch": "node --watch --test tests/**/*.test.js",
+    "test": "node --test tests/*.test.js",
+    "test:watch": "node --watch --test tests/*.test.js",
     "lint": "eslint app.js redact.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
